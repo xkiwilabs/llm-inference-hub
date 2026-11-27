@@ -311,6 +311,43 @@ else:
 "
         ;;
 
+    legacy)
+        # Who still calls the retired names. LiteLLM's spend logs record the requested name as model_group for
+        # OpenAI and Anthropic calls; Gemini-format calls don't record it, so they can't be listed here.
+        ROWS=$(docker compose -f "$HUB_DIR/docker-compose.yml" --env-file "$HUB_DIR/.env" exec -T postgres \
+            psql -U litellm -d litellm -At -F $'\t' -c "
+                SELECT COALESCE(NULLIF(t.key_alias, ''), '(deleted key)'), s.model_group, count(*),
+                       to_char(max(s.\"startTime\"), 'YYYY-MM-DD\"T\"HH24:MI:SS')
+                FROM \"LiteLLM_SpendLogs\" s
+                LEFT JOIN \"LiteLLM_VerificationToken\" t ON s.api_key = t.token
+                WHERE s.model_group IN ('small', 'large')
+                GROUP BY 1, 2 ORDER BY 4 DESC;" 2>&1)
+        if [[ $? -ne 0 ]]; then
+            echo "Error: could not query the spend logs. ${ROWS}"
+            exit 1
+        fi
+
+        source "$HUB_DIR/scripts/render-config.sh"
+        echo "Retired model names small/large stop working on: ${LEGACY_ALIAS_SUNSET:-$LEGACY_ALIAS_SUNSET_DEFAULT}"
+        echo ""
+        if [[ -z "$ROWS" ]]; then
+            echo "No requests have used the old names (small/large)."
+            exit 0
+        fi
+        printf '%s\n' "$ROWS" | python3 -c '
+import sys
+from datetime import datetime, timezone
+print(f"{"Key":<24} {"Alias used":<11} {"Requests":>9}  Last used")
+print(f"{"-" * 24} {"-" * 11} {"-" * 9}  {"-" * 16}")
+for line in sys.stdin:
+    key, alias, count, last = line.rstrip("\n").split("\t")
+    when = datetime.fromisoformat(last).replace(tzinfo=timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M")
+    print(f"{key:<24} {alias:<11} {int(count):>9}  {when}")
+'
+        echo ""
+        echo "Gemini-format (/v1beta) calls are not recorded by name and don't appear here."
+        ;;
+
     *)
         cat <<'EOF'
 Usage: ./hub <command> [args]
@@ -321,6 +358,7 @@ Key management commands:
   show-key <name>      Rotate the named key and print the new token
   delete-key <name>    Delete an API key by name
   usage [name]         Show spend for all keys or a specific key
+  legacy-users         Show which keys still call the retired names small/large
 EOF
         ;;
 esac
