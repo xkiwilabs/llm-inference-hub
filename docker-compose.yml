@@ -93,8 +93,9 @@ services:
       - LARGE_MODEL=${LARGE_MODEL}
       - DATABASE_URL=postgresql://litellm:${POSTGRES_PASSWORD}@postgres:5432/litellm
     volumes:
-      - ./litellm/config.yaml:/app/config.yaml
-    command: --config /app/config.yaml --port 4000 --host 0.0.0.0
+      # config.yaml, legacy-aliases.json (both rendered) and the hub_hooks plugin.
+      - ./litellm:/app/hub:ro
+    command: --config /app/hub/config.yaml --port 4000 --host 0.0.0.0
     ports:
       - "${LITELLM_PORT:-4200}:4000"
     # Lets LiteLLM reach optional servers run on the host itself (e.g. DecisiveLM via DECISIVELM_URL).
