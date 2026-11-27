@@ -172,34 +172,36 @@ if command -v nvidia-smi &>/dev/null && nvidia-smi &>/dev/null; then
     update_env "LITELLM_PORT" "4200"
 
     # Choose models based on total VRAM. Defaults are Google Gemma 4:
-    #   small = E4B (text + image + audio, ~8B params)
-    #   large = 26B-A4B MoE (text + image, 4B active)
+    #   large slot = 26B-A4B MoE (text + image, 4B active) — the main model, served as "gemma-4-26b-a4b" and "default"
+    #   small slot = 12B (text + image + audio + video) on 160GB+ (own share of GPU 0), else E4B (text + image + audio)
+    # SMALL_GPU_MEM_UTIL for the 12B: 0.45 is a starting value; replaced by the measured value (plan Task 9).
     if [[ "$TOTAL_VRAM_GB" -ge 160 ]]; then
         # 160GB+ (e.g. 2x RTX Pro 6000): both models, generous memory
-        update_env "SMALL_MODEL" "google/gemma-4-E4B-it"
+        update_env "SMALL_MODEL" "google/gemma-4-12B-it"
         update_env "LARGE_MODEL" "google/gemma-4-26B-A4B-it"
-        update_env "SMALL_GPU_MEM_UTIL" "0.25"
+        update_env "SMALL_GPU_MEM_UTIL" "0.45"
         update_env "LARGE_GPU_MEM_UTIL" "0.65"
-        echo "  Config: small (gemma-4-E4B) + large (gemma-4-26B-A4B MoE)"
+        echo "  Config: gemma-4-26b-a4b (main, default) + gemma-4-12b"
     elif [[ "$TOTAL_VRAM_GB" -ge 80 ]]; then
         # 80-159GB (e.g. single 96GB, or 2x48GB): small + large fits tight
+        # Usually one card shared by both models, so the second model stays the lighter E4B.
         update_env "SMALL_MODEL" "google/gemma-4-E4B-it"
         update_env "LARGE_MODEL" "google/gemma-4-26B-A4B-it"
         update_env "SMALL_GPU_MEM_UTIL" "0.20"
         update_env "LARGE_GPU_MEM_UTIL" "0.55"
-        echo "  Config: small (gemma-4-E4B) + large (gemma-4-26B-A4B MoE), conservative memory"
+        echo "  Config: gemma-4-26b-a4b (main, default) + gemma-4-e4b, conservative memory"
     elif [[ "$TOTAL_VRAM_GB" -ge 30 ]]; then
         # 30-79GB (e.g. RTX 5090 32GB, or 2x24GB): small model only
         update_env "SMALL_MODEL" "google/gemma-4-E4B-it"
         update_env "LARGE_MODEL" ""
         update_env "SMALL_GPU_MEM_UTIL" "0.60"
-        echo "  Config: small only (gemma-4-E4B) — not enough VRAM for large model"
+        echo "  Config: gemma-4-e4b only (also \"default\") — not enough VRAM for a second model"
     else
         # <30GB (e.g. RTX 4090 24GB): small model only, tight memory
         update_env "SMALL_MODEL" "google/gemma-4-E4B-it"
         update_env "LARGE_MODEL" ""
         update_env "SMALL_GPU_MEM_UTIL" "0.80"
-        echo "  Config: small only (gemma-4-E4B) — not enough VRAM for large model"
+        echo "  Config: gemma-4-e4b only (also \"default\") — not enough VRAM for a second model"
     fi
 
     echo "  GPU settings written to .env"

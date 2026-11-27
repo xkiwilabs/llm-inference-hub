@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Called by hub set-model <slot> <model|--clear>
-# Updates .env, pulls the model, restarts the affected service.
+# Updates .env, pulls the model, restarts the affected service and the gateway.
+# Slots (small/large) are the admin's GPU slots; clients see each model under its own name (see render-config.sh).
 
 SLOT="${1:-}"
 MODEL="${2:-}"
@@ -27,6 +28,25 @@ update_env_var() {
     fi
 }
 
+compose() {
+    docker compose -f "$HUB_DIR/docker-compose.yml" --env-file "$ENV_FILE" "$@"
+}
+
+pull() {
+    export HUGGING_FACE_HUB_TOKEN="${HF_TOKEN:-}"
+    local hf_cmd
+    hf_cmd=$(command -v hf || command -v huggingface-cli || true)
+    if [[ -z "$hf_cmd" ]]; then
+        echo "Error: HuggingFace CLI (hf) not found. Run './hub setup' first."
+        exit 1
+    fi
+    echo "Pulling $1..."
+    "$hf_cmd" download "$1"
+}
+
+source "$HUB_DIR/scripts/render-config.sh"
+SUNSET="${LEGACY_ALIAS_SUNSET:-$LEGACY_ALIAS_SUNSET_DEFAULT}"
+
 case "$SLOT" in
     small)
         if [[ -z "$MODEL" ]]; then
@@ -35,30 +55,25 @@ case "$SLOT" in
         fi
         echo "Setting small model to: $MODEL"
         update_env_var "SMALL_MODEL" "$MODEL"
-
-        # Re-source .env
         set -a; source "$ENV_FILE"; set +a
 
-        # Pull the new model
-        export HUGGING_FACE_HUB_TOKEN="$HF_TOKEN"
-        HF_CMD=$(command -v hf || command -v huggingface-cli)
-        echo "Pulling $MODEL..."
-        $HF_CMD download "$MODEL"
-
-        # Regenerate litellm config and restart services
-        source "$HUB_DIR/scripts/render-config.sh"
-        render_litellm_config
-        docker compose -f "$HUB_DIR/docker-compose.yml" --env-file "$HUB_DIR/.env" up -d --force-recreate vllm-small litellm
+        pull "$MODEL"
+        render_litellm_config || exit 1
+        compose up -d --force-recreate vllm-small litellm
         echo "Done. vllm-small restarting with $MODEL"
+        echo "Clients now call it \"$(small_client_name)\" (old alias \"small\" still works until $SUNSET)."
         ;;
 
     large)
         if [[ "$MODEL" == "--clear" ]]; then
             echo "Clearing large model..."
             update_env_var "LARGE_MODEL" ""
+            set -a; source "$ENV_FILE"; set +a
             export LARGE_MODEL_REPLICAS=0
-            docker compose -f "$HUB_DIR/docker-compose.yml" --env-file "$HUB_DIR/.env" up -d --scale vllm-large=0
-            echo "Done. Large model disabled."
+            render_litellm_config || exit 1
+            compose up -d --scale vllm-large=0
+            compose up -d --force-recreate --no-deps litellm
+            echo "Done. Large model disabled; \"default\" now goes to \"$(small_client_name)\"."
         else
             if [[ -z "$MODEL" ]]; then
                 echo "Error: specify a model name or --clear"
@@ -66,22 +81,14 @@ case "$SLOT" in
             fi
             echo "Setting large model to: $MODEL"
             update_env_var "LARGE_MODEL" "$MODEL"
-
-            # Re-source .env
             set -a; source "$ENV_FILE"; set +a
 
-            # Pull the new model
-            export HUGGING_FACE_HUB_TOKEN="$HF_TOKEN"
-            HF_CMD=$(command -v hf || command -v huggingface-cli)
-            echo "Pulling $MODEL..."
-            $HF_CMD download "$MODEL"
-
-            # Regenerate litellm config and restart services
+            pull "$MODEL"
             export LARGE_MODEL_REPLICAS=1
-            source "$HUB_DIR/scripts/render-config.sh"
-            render_litellm_config
-            docker compose -f "$HUB_DIR/docker-compose.yml" --env-file "$HUB_DIR/.env" up -d --force-recreate vllm-large litellm
+            render_litellm_config || exit 1
+            compose up -d --force-recreate vllm-large litellm
             echo "Done. vllm-large restarting with $MODEL"
+            echo "Clients now call it \"$(large_client_name)\" or \"default\" (old alias \"large\" still works until $SUNSET)."
         fi
         ;;
 

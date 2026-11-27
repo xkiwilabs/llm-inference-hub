@@ -2,13 +2,19 @@
 # Called by hub status
 # Shows: container states, GPU utilization, endpoint health checks.
 
-echo "=== Models ==="
-echo "  small: ${SMALL_MODEL:-<not set>}"
+source "$HUB_DIR/scripts/render-config.sh"
+
+echo "=== Models (slot: HF model -> name clients use) ==="
+SMALL_NAME="$(small_client_name 2>/dev/null || echo '<invalid name>')"
+echo "  small slot: ${SMALL_MODEL:-<not set>} -> \"$SMALL_NAME\""
 if [[ -n "${LARGE_MODEL:-}" ]]; then
-    echo "  large: ${LARGE_MODEL}"
+    LARGE_NAME="$(large_client_name 2>/dev/null || echo '<invalid name>')"
+    echo "  large slot: ${LARGE_MODEL} -> \"$LARGE_NAME\""
 else
-    echo "  large: (disabled)"
+    LARGE_NAME=""
+    echo "  large slot: (disabled)"
 fi
+echo "  default   -> \"${LARGE_NAME:-$SMALL_NAME}\"  (retired aliases small/large work until ${LEGACY_ALIAS_SUNSET:-$LEGACY_ALIAS_SUNSET_DEFAULT})"
 
 echo ""
 echo "=== Container Status ==="

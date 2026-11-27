@@ -1,6 +1,8 @@
 # Called by hub metrics
 # Shows key performance metrics from vLLM's Prometheus endpoint.
 
+source "$HUB_DIR/scripts/render-config.sh"
+
 echo "=== Inference Hub Metrics ==="
 echo ""
 
@@ -81,7 +83,7 @@ show_model_metrics() {
 SMALL_DATA=$(curl -sf --max-time 5 "http://localhost:8001/metrics" 2>/dev/null || echo "")
 
 if [[ -n "$SMALL_DATA" ]]; then
-    show_model_metrics "$SMALL_DATA" "vllm-small" "${SMALL_MODEL:-unknown}"
+    show_model_metrics "$SMALL_DATA" "vllm-small" "${SMALL_MODEL:-unknown} -> \"$(small_client_name 2>/dev/null)\""
 else
     echo "--- vllm-small: not responding ---"
     echo ""
@@ -92,7 +94,7 @@ if [[ -n "${LARGE_MODEL:-}" ]]; then
     LARGE_DATA=$(curl -sf --max-time 5 "http://localhost:8002/metrics" 2>/dev/null || echo "")
 
     if [[ -n "$LARGE_DATA" ]]; then
-        show_model_metrics "$LARGE_DATA" "vllm-large" "${LARGE_MODEL:-unknown}"
+        show_model_metrics "$LARGE_DATA" "vllm-large" "${LARGE_MODEL:-unknown} -> \"$(large_client_name 2>/dev/null)\""
     else
         echo "--- vllm-large: not responding ---"
         echo ""

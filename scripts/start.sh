@@ -21,14 +21,14 @@ fi
 
 # Generate litellm config from template
 source "$HUB_DIR/scripts/render-config.sh"
-render_litellm_config
+render_litellm_config || exit 1
 
 echo "Starting inference hub..."
-echo "  Small model: ${SMALL_MODEL:-<not set>}"
+echo "  Small slot: ${SMALL_MODEL} -> clients call \"$(small_client_name)\""
 if [[ "${LARGE_MODEL_REPLICAS}" == "1" ]]; then
-    echo "  Large model: ${LARGE_MODEL}"
+    echo "  Large slot: ${LARGE_MODEL} -> clients call \"$(large_client_name)\" (also \"default\")"
 else
-    echo "  Large model: (none)"
+    echo "  Large slot: (none) — \"default\" goes to the small slot"
 fi
 if [[ -n "${DECISIVELM_URL:-}" ]]; then
     echo "  DecisiveLM: /decisivelm/v1/systemone -> ${DECISIVELM_URL}"
