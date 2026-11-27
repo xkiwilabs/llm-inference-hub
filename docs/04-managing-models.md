@@ -9,7 +9,7 @@ Out of the box, inference-hub runs Google's **Gemma 4** family in two slots:
 | Slot | HF model ID | Clients call it | Params | Modalities | Notes |
 |---|---|---|---|---|---|
 | large | `google/gemma-4-26B-A4B-it` | `gemma-4-26b-a4b`, `default` | 26B MoE, 4B active | text + image | Main model. Mixture-of-experts, runs near dense-4B speed |
-| small (160GB+) | `google/gemma-4-12B-it` | `gemma-4-12b` | 12B dense | text + image + **audio** + video | 256K context, ~24GB of weights in bf16 |
+| small (160GB+) | `google/gemma-4-12B-it` | `gemma-4-12b` | 12B dense | text + image + **audio** + video | 256K context. Needs vLLM ≥ 0.34. `SMALL_GPU_MEM_UTIL=0.46` on a 96GB card ≈ 41.7GB: 24GB weights + cache for two 128K-token requests (measured) |
 | small (<160GB) | `google/gemma-4-E4B-it` | `gemma-4-e4b` | ~8B (4.5B effective) | text + image + **audio** | ~16GB in bf16 |
 
 All support tool calling with the `gemma4` parser (already wired up in `docker-compose.yml`).

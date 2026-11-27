@@ -27,3 +27,27 @@ Run 2026-11-27 on a test gateway (`tests/gateway.sh`, port 4201): same image as 
 ## Noticed in passing (out of scope — piece 2)
 
 The Anthropic and Gemini responses from Gemma included reasoning-style text ("Here's a thinking process…", "The user is issuing…") in the answer with `max_tokens` 8. The OpenAI route answered directly. It may just be the truncation, or the reasoning parser's output not being separated on those routes. Check in piece 2 with normal `max_tokens`, since it would matter to Claude Code users.
+
+## Gemma 4 12B check (Task 9, 2026-11-27)
+
+Side vLLM on GPU 0, port 8021; the live `vllm-small` was untouched.
+
+- **The current images can't load it.** Both `vllm-small` (built 2026-10-13 on base `cu130-nightly`) and the base nightly date from 2026-04-22: vLLM 0.19.2-dev with transformers 5.5.4. They fail with "model type `gemma4_unified` … Transformers does not recognize this architecture".
+- **It works on vLLM 0.34.0** (released 2026-11-16, transformers 5.22.2, CUDA 13.0, matches driver 580 / CUDA 13.0). Test image built from our Dockerfile with `VLLM_IMAGE_TAG=v0.34.0` as `llm-inference-hub/vllm-audio:v0.34.0`. Healthy in ~95 s with the same flags as `vllm-small`, including the gemma4 parsers and chat template.
+- **Memory:**
+  - At 0.40: KV cache 161,448 tokens (1.23× a 131,072-token request).
+  - At 0.46: 263,121 tokens (2.01×), GPU use 41.7 GB.
+  - Weights + non-torch: 24.06 GiB. Peak activation: 3.62 GiB. CUDA graphs: 0.59 GiB.
+  - Chosen value: **0.46**.
+- **Function check:** audio is transcribed, the image is described, and the tool call parsed (`get_weather {"city": "Sydney"}`, content null).
+- **Side-by-side with the live E4B** (temperature 0, max_tokens 150; synthetic espeak voice, a 64×64 pure-red PNG):
+
+| Test | E4B (live, vLLM 0.19) | 12B (vLLM 0.34) |
+|---|---|---|
+| Transcribe "quick brown fox" | exact | "the weak brown fox jumped…" |
+| Transcribe meeting request | exact | "…for **my** research team" |
+| Translate meeting request → FR | correct | invented "le 10 mai" for Thursday |
+| Image colour | red ✓ | "pink" ✗ |
+| Bat-and-ball | leaked reasoning text into `content`, hit max_tokens | correct, 15 tokens |
+
+Small, synthetic sample, but the 12B was *less* accurate on audio and image than the E4B here. It was better on text reasoning. The owner should decide the swap with this in hand. Also note that an earlier translate request with no `max_tokens` was still running at 120 s.
