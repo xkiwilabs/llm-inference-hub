@@ -337,12 +337,13 @@ else:
         printf '%s\n' "$ROWS" | python3 -c '
 import sys
 from datetime import datetime, timezone
-print(f"{"Key":<24} {"Alias used":<11} {"Requests":>9}  Last used")
-print(f"{"-" * 24} {"-" * 11} {"-" * 9}  {"-" * 16}")
+row = "%-24s %-11s %9s  %s"
+print(row % ("Key", "Alias used", "Requests", "Last used"))
+print(row % ("-" * 24, "-" * 11, "-" * 9, "-" * 16))
 for line in sys.stdin:
     key, alias, count, last = line.rstrip("\n").split("\t")
     when = datetime.fromisoformat(last).replace(tzinfo=timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M")
-    print(f"{key:<24} {alias:<11} {int(count):>9}  {when}")
+    print(row % (key, alias, int(count), when))
 '
         echo ""
         echo "Gemini-format (/v1beta) calls are not recorded by name and don't appear here."

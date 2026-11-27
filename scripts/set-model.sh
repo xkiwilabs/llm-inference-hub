@@ -47,12 +47,24 @@ pull() {
 source "$HUB_DIR/scripts/render-config.sh"
 SUNSET="${LEGACY_ALIAS_SUNSET:-$LEGACY_ALIAS_SUNSET_DEFAULT}"
 
+# check_renders <VAR> <value>: dry-run render with VAR=value, before .env is touched or anything is downloaded,
+# so a clashing or invalid client name is rejected while the hub's settings are still good.
+check_renders() {
+    local tmp rc
+    tmp="$(mktemp -d)"
+    ( export "$1=$2"; render_litellm_config "$tmp/config.yaml" )
+    rc=$?
+    rm -rf "$tmp"
+    return $rc
+}
+
 case "$SLOT" in
     small)
         if [[ -z "$MODEL" ]]; then
             echo "Error: specify a model name"
             exit 1
         fi
+        check_renders SMALL_MODEL "$MODEL" || exit 1
         echo "Setting small model to: $MODEL"
         update_env_var "SMALL_MODEL" "$MODEL"
         set -a; source "$ENV_FILE"; set +a
@@ -79,6 +91,7 @@ case "$SLOT" in
                 echo "Error: specify a model name or --clear"
                 exit 1
             fi
+            check_renders LARGE_MODEL "$MODEL" || exit 1
             echo "Setting large model to: $MODEL"
             update_env_var "LARGE_MODEL" "$MODEL"
             set -a; source "$ENV_FILE"; set +a

@@ -18,7 +18,7 @@ Two look-alike routes are **not** the hub's models: `/anthropic/*` forwards to A
 
 ## Which model to use
 
-Each model is listed under its own name, taken from the model it runs. On a default hub:
+Each model is listed under its own name, taken from the model it runs, so check the list (next section) for what your hub serves. A default install on a 160GB+ machine runs:
 
 | Name | What it is | Use it for |
 |---|---|---|
@@ -26,7 +26,7 @@ Each model is listed under its own name, taken from the model it runs. On a defa
 | `gemma-4-26b-a4b` | Gemma 4 26B MoE (4B active): text + image, 256K context | Coding, agents, reasoning, vision |
 | `gemma-4-12b` | Gemma 4 12B: text + image + **audio** + video, 256K context | Audio, quick multimodal tasks, a second opinion |
 
-Smaller hubs (one GPU under 80GB) run only `gemma-4-e4b` (Gemma 4 E4B: text + image + audio), and `default` points to it. Admins can run other models, and the names follow.
+80–159GB machines run `gemma-4-26b-a4b` with `gemma-4-e4b` (Gemma 4 E4B: text + image + audio) as the second model. Machines under 80GB run only `gemma-4-e4b`, and `default` points to it. Admins can run other models, and the names follow.
 
 ## What models are available?
 

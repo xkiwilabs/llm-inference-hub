@@ -57,6 +57,17 @@ assert cfg["general_settings"]["master_key"] == "os.environ/LITELLM_MASTER_KEY"
 assert "pass_through_endpoints" not in cfg["general_settings"]
 '
 
+# --- descriptions state the context actually served (MAX_MODEL_LEN), not the model's maximum ---
+mkdir -p "$T/ctx"
+render "$T/ctx" SMALL_MODEL=google/gemma-4-12B-it LARGE_MODEL=google/gemma-4-26B-A4B-it MAX_MODEL_LEN=131072 >/dev/null
+check served-context "$T/ctx" '
+assert "128K context" in desc("gemma-4-26b-a4b") and "256K" not in desc("gemma-4-26b-a4b"), desc("gemma-4-26b-a4b")
+assert "128K context" in desc("gemma-4-12b"), desc("gemma-4-12b")
+'
+check default-context "$T/both" '
+assert "32K context" in desc("gemma-4-26b-a4b"), desc("gemma-4-26b-a4b")
+'
+
 # --- small only ---
 mkdir -p "$T/small"
 render "$T/small" SMALL_MODEL=google/gemma-4-12B-it LARGE_MODEL= >/dev/null
@@ -84,7 +95,7 @@ mkdir -p "$T/odd"
 render "$T/odd" SMALL_MODEL=org/Model_v2 LARGE_MODEL=nvidia/Gemma-4-31B-IT-NVFP4 >/dev/null
 check odd-id "$T/odd" '
 assert names == ["model-v2", "gemma-4-31b-it-nvfp4"], names
-assert desc("model-v2") == "org/Model_v2 served by vLLM", desc("model-v2")
+assert desc("model-v2") == "org/Model_v2 served by vLLM, 32K context", desc("model-v2")
 '
 
 # --- invalid override fails, naming the variable ---

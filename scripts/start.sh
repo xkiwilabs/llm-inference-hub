@@ -1,12 +1,6 @@
 # Called by hub start / hub restart
 # Sets LARGE_MODEL_REPLICAS based on whether LARGE_MODEL is set, then runs compose up.
 
-RESTART=false
-if [[ "${1:-}" == "--restart" ]]; then
-    RESTART=true
-    docker compose -f "$HUB_DIR/docker-compose.yml" --env-file "$HUB_DIR/.env" down
-fi
-
 if [[ -z "${SMALL_MODEL:-}" ]]; then
     echo "Error: SMALL_MODEL not set in .env"
     exit 1
@@ -19,9 +13,14 @@ else
     export LARGE_MODEL_REPLICAS=0
 fi
 
-# Generate litellm config from template
+# Generate litellm config from template. Done before a restart's "down", so a config that can't render
+# (bad name override, two slots with the same name) leaves the running hub up.
 source "$HUB_DIR/scripts/render-config.sh"
 render_litellm_config || exit 1
+
+if [[ "${1:-}" == "--restart" ]]; then
+    docker compose -f "$HUB_DIR/docker-compose.yml" --env-file "$HUB_DIR/.env" down
+fi
 
 echo "Starting inference hub..."
 echo "  Small slot: ${SMALL_MODEL} -> clients call \"$(small_client_name)\""

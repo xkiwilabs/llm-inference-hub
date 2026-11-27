@@ -255,7 +255,7 @@ export ANTHROPIC_BASE_URL="http://SERVER_IP:4200"
 export ANTHROPIC_AUTH_TOKEN="YOUR_API_KEY"
 export ANTHROPIC_DEFAULT_OPUS_MODEL=gemma-4-26b-a4b
 export ANTHROPIC_DEFAULT_SONNET_MODEL=gemma-4-26b-a4b
-export ANTHROPIC_DEFAULT_HAIKU_MODEL=gemma-4-12b      # gemma-4-e4b on smaller hubs
+export ANTHROPIC_DEFAULT_HAIKU_MODEL=gemma-4-e4b      # your hub's second model, from /v1/model/info
 claude
 ```
 

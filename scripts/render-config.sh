@@ -40,14 +40,17 @@ small_client_name() { _client_name SMALL_MODEL SMALL_MODEL_NAME; }
 large_client_name() { _client_name LARGE_MODEL LARGE_MODEL_NAME; }
 
 # model_description <hf-id>: one line agents can read from /v1/model/info to pick a model.
+# The context figure is what the hub serves (MAX_MODEL_LEN, compose default 32768), not the model's maximum:
+# an agent sizing prompts from it must not be told more than vLLM accepts.
 model_description() {
+    local ctx="$(( ${MAX_MODEL_LEN:-32768} / 1024 ))K context"
     case "$1" in
-        google/gemma-4-26B-A4B-it) echo "Main model. Gemma 4 26B MoE (4B active): text + image, 256K context. Best for coding, agents, reasoning." ;;
-        google/gemma-4-12B-it)     echo "Gemma 4 12B: text + image + audio + video, 256K context. Use for audio and faster multimodal tasks." ;;
-        google/gemma-4-E4B-it)     echo "Gemma 4 E4B: text + image + audio, 128K context. Fast and light." ;;
-        google/gemma-4-E2B-it)     echo "Gemma 4 E2B: text + image + audio, 128K context. Smallest and fastest." ;;
-        google/gemma-4-31B-it)     echo "Gemma 4 31B dense: text + image, 256K context. Highest quality, slower." ;;
-        *)                         echo "$1 served by vLLM" ;;
+        google/gemma-4-26B-A4B-it) echo "Main model. Gemma 4 26B MoE (4B active): text + image, $ctx. Best for coding, agents, reasoning." ;;
+        google/gemma-4-12B-it)     echo "Gemma 4 12B: text + image + audio + video, $ctx. Use for audio and faster multimodal tasks." ;;
+        google/gemma-4-E4B-it)     echo "Gemma 4 E4B: text + image + audio, $ctx. Fast and light." ;;
+        google/gemma-4-E2B-it)     echo "Gemma 4 E2B: text + image + audio, $ctx. Smallest and fastest." ;;
+        google/gemma-4-31B-it)     echo "Gemma 4 31B dense: text + image, $ctx. Highest quality, slower." ;;
+        *)                         echo "$1 served by vLLM, $ctx" ;;
     esac
 }
 
