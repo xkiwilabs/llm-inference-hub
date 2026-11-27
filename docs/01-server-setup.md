@@ -65,7 +65,7 @@ Downloads the models to `~/.cache/huggingface`. This way containers start fast i
 
 Starts the vLLM inference engine(s) and the LiteLLM gateway. Model loading takes 1-2 minutes.
 
-On the first start, `vllm-small` is built locally from `vllm/Dockerfile`: the stock vLLM image plus the audio decoding libraries it ships without (needed for audio input on Gemma 4 E2B/E4B). That adds a minute or so to the first start. Later starts reuse the cached build.
+On the first start, `vllm-small` is built locally from `vllm/Dockerfile`: the stock vLLM image plus the audio decoding libraries it ships without (needed for audio input on Gemma 4 E2B/E4B/12B). That adds a minute or so to the first start. Later starts reuse the cached build.
 
 ### 6. Verify
 
@@ -114,12 +114,12 @@ Manage keys anytime:
 |---|---|---|---|
 | 1 GPU, < 30GB | e.g. RTX 4090 | Small only (Gemma 4 E4B) | 1 |
 | 1 GPU, 30-79GB | e.g. RTX 5090 | Small only (Gemma 4 E4B) | 1 |
-| Any, 80-159GB | e.g. 2x 48GB | Small + large (conservative memory) | GPU count |
-| Any, 160GB+ | e.g. 2x RTX Pro 6000 | Small + large (Gemma 4 E4B + 26B MoE) | GPU count |
+| Any, 80-159GB | e.g. 1x 96GB, 2x 48GB | Gemma 4 E4B + 26B MoE (conservative memory) | GPU count |
+| Any, 160GB+ | e.g. 2x RTX Pro 6000 | Gemma 4 12B + 26B MoE | GPU count |
 
 The default stack is **Google Gemma 4**:
-- `small` = `google/gemma-4-E4B-it` — text + image + audio, ~8B params
-- `large` = `google/gemma-4-26B-A4B-it` — text + image, 26B MoE (4B active)
+- large slot = `google/gemma-4-26B-A4B-it` — text + image, 26B MoE (4B active); clients call it `gemma-4-26b-a4b` or `default`
+- small slot = `google/gemma-4-12B-it` on 160GB+ (text + image + audio + video), else `google/gemma-4-E4B-it` (text + image + audio); clients call it `gemma-4-12b` / `gemma-4-e4b`
 
 See [Managing Models](04-managing-models.md) to swap in other Gemma variants or non-Gemma models.
 
@@ -129,7 +129,7 @@ Edit `.env` directly, or use `./hub set-model`:
 
 ```bash
 # Change a model
-./hub set-model small Qwen/Qwen2.5-14B-Instruct
+./hub set-model small google/gemma-4-E4B-it
 
 # Change the port
 sed -i 's/^LITELLM_PORT=.*/LITELLM_PORT=8080/' .env

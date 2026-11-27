@@ -6,15 +6,16 @@ Usage:
     pip install openai
     python multimodal.py --file path/to/photo.jpg
     python multimodal.py --file https://example.com/photo.jpg --prompt "What breed is this dog?"
-    python multimodal.py --file diagram.png --model large
+    python multimodal.py --file diagram.png --model gemma-4-12b
 
 Set these environment variables before running:
     export INFERENCE_HUB_URL="http://192.168.1.100:4200/v1"
     export INFERENCE_HUB_KEY="your-api-key"
 
 Image support (Gemma 4):
-    All Gemma 4 variants (E2B, E4B, 26B MoE, 31B dense) accept image input.
-    For audio, use examples/audio.py — audio only works with E2B / E4B.
+    All Gemma 4 variants (E2B, E4B, 12B, 26B MoE, 31B dense) accept image input.
+    The default model ("default", the hub's main model) is used unless you pass --model.
+    For audio, use examples/audio.py — audio works with Gemma 4 12B, E4B and E2B.
 """
 
 import argparse
@@ -54,7 +55,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Send an image to the inference hub.")
     parser.add_argument("--file", required=True, help="Path or URL to an image file.")
     parser.add_argument("--prompt", default="Describe what you see.", help="Prompt to send alongside the image.")
-    parser.add_argument("--model", default=os.environ.get("INFERENCE_HUB_MODEL", "small"))
+    parser.add_argument("--model", default=os.environ.get("INFERENCE_HUB_MODEL", "default"))
     args = parser.parse_args()
 
     image_block = build_image_block(args.file)

@@ -63,7 +63,11 @@ docker compose up -d --force-recreate vllm-small
 
 `./hub logs vllm-small` will show `Please install vllm[audio] for audio support` if this is the cause.
 
-**Model doesn't support audio** — audio input only works on Gemma 4 **E2B** or **E4B**. The default `small` model is E4B (audio-capable); the default `large` model is 26B MoE and is text + image only. Retry with `--model small`, or swap your small model to an E-variant. See [Managing Models](04-managing-models.md).
+**Model doesn't support audio** — audio input only works on Gemma 4 **12B**, **E4B** or **E2B**. The main model (`gemma-4-26b-a4b`, also `default`) is text + image only. Send audio to the hub's second model (`gemma-4-12b` or `gemma-4-e4b`; `examples/audio.py` picks it for you), or put an audio-capable model in the small slot. See [Managing Models](04-managing-models.md).
+
+## Responses carry a `Deprecation` / `Sunset` header
+
+The request used a retired model name (`small` or `large`). It still works until the date in the `Sunset` header; switch to `default` or a model name from `/v1/model/info`. See [Client Connection](02-client-connection.md#retired-names-small-and-large).
 
 ## "NVIDIA runtime not found"
 
@@ -98,13 +102,13 @@ The model name in the LiteLLM config doesn't match what vLLM loaded. This happen
 
 You need to pass an API key with every request. Use the `Authorization: Bearer` header with the API key you received from `./hub add-key`.
 
-## Asked for `large` but a smaller model answered
+## Asked for the main model but a smaller one answered
 
-This is expected behaviour, not a bug. When `large` is unavailable, LiteLLM falls back to `small` so the request succeeds instead of hanging or returning `429`.
+This is expected behaviour, not a bug. When the main model (`default`, `gemma-4-26b-a4b`, or the retired `large`) is unavailable, LiteLLM falls back to the second model so the request succeeds instead of hanging or returning `429`.
 
-Confirm it by checking the response headers — `x-litellm-attempted-fallbacks: 1` means a fallback happened, and `x-litellm-model-group` names the model that actually answered. See [Client Connection](02-client-connection.md#automatic-fallback-from-large-to-small).
+Confirm it by checking the response headers — `x-litellm-attempted-fallbacks: 1` means a fallback happened, and `x-litellm-model-group` names the model that actually answered. See [Client Connection](02-client-connection.md#automatic-fallback-to-the-second-model).
 
-To find out why `large` was unavailable:
+To find out why the main model was unavailable:
 
 ```bash
 ./hub logs vllm-large

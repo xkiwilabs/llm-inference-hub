@@ -48,10 +48,10 @@ then run:
 ./hub pull-models
 ```
 
-This downloads, alongside the small and large models:
+This downloads, alongside the small- and large-slot models:
 
 - the bundle (adapter + scorer head + calibration) into `~/.cache/decisivelm/bundles/decisivelm-e4b-general` (change the parent dir with `DECISIVELM_BUNDLE_DIR`). The directory name is the bundle's name — what callers put in `model`;
-- the exact backbone revision the bundle was trained against, read from the bundle's `calibration.json`, into the HuggingFace cache. The bundle only works with that revision and the server checks it. If your `small` or `large` model is a different revision of the same Gemma model, this is an extra download.
+- the exact backbone revision the bundle was trained against, read from the bundle's `calibration.json`, into the HuggingFace cache. The bundle only works with that revision and the server checks it. If your small- or large-slot model is a different revision of the same Gemma model, this is an extra download.
 
 The server reads the default HuggingFace cache. If you set `HF_HOME` or `HF_HUB_CACHE` for the hub, give the DecisiveLM server the same setting.
 

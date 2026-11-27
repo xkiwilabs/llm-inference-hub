@@ -24,7 +24,7 @@ except ImportError:
 
 BASE_URL = os.environ.get("INFERENCE_HUB_URL", "http://localhost:4200/v1")
 API_KEY = os.environ.get("INFERENCE_HUB_KEY", "YOUR_KEY_HERE")
-MODEL = os.environ.get("INFERENCE_HUB_MODEL", "small")
+MODEL = os.environ.get("INFERENCE_HUB_MODEL", "default")
 
 client = OpenAI(base_url=BASE_URL, api_key=API_KEY)
 messages = []

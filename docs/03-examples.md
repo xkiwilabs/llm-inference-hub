@@ -17,7 +17,16 @@ export INFERENCE_HUB_KEY="YOUR_API_KEY"
 python examples/test_connection.py
 ```
 
-This lists available models, sends a test message, and confirms the connection works.
+This lists available models, sends a test message to `default`, and confirms the connection works. Set `INFERENCE_HUB_MODEL` to try another model by name.
+
+### Anthropic and Gemini SDKs
+
+```bash
+pip install anthropic google-genai
+export INFERENCE_HUB_ROOT="http://SERVER_IP:4200"   # hub root, no /v1
+python examples/anthropic_sdk.py   # model list with descriptions, one message, one stream
+python examples/gemini_sdk.py      # generate_content and generate_content_stream
+```
 
 ### Interactive chat
 
@@ -40,10 +49,10 @@ Watch tokens arrive in real time.
 ```bash
 python examples/multimodal.py --file path/to/photo.jpg
 python examples/multimodal.py --file https://example.com/photo.jpg --prompt "What breed is this dog?"
-python examples/multimodal.py --file diagram.png --model large
+python examples/multimodal.py --file diagram.png --model gemma-4-12b
 ```
 
-Sends an image (local file or URL) alongside a text prompt. All default Gemma 4 models accept images — `small` (E4B) and `large` (26B MoE).
+Sends an image (local file or URL) alongside a text prompt. All Gemma 4 models accept images; without `--model` it uses `default`.
 
 ### Audio input
 
@@ -52,7 +61,7 @@ python examples/audio.py --file clip.wav
 python examples/audio.py --file speech.mp3 --prompt "Translate this to French."
 ```
 
-Audio requires a Gemma 4 **E2B** or **E4B** model. The default `small` model (Gemma 4 E4B) supports audio out of the box. The `large` model (26B MoE) is text + image only and will return a 400 on audio input. If `small` itself returns "Invalid or unsupported audio file", see [Troubleshooting](05-troubleshooting.md#400-error-when-sending-audio).
+Audio requires Gemma 4 **12B**, **E4B** or **E2B**. The script picks the hub's audio-capable model for you: the first one whose description mentions audio, usually `gemma-4-12b` or `gemma-4-e4b`. The main model (`gemma-4-26b-a4b`, `default`) is text + image only and returns a 400 on audio. If the audio model itself returns "Invalid or unsupported audio file", see [Troubleshooting](05-troubleshooting.md#400-error-when-sending-audio).
 
 ### DecisiveLM (calibrated question answering)
 
@@ -75,7 +84,7 @@ client = OpenAI(
 )
 
 response = client.chat.completions.create(
-    model="small",
+    model="default",
     messages=[
         {"role": "system", "content": "You are a helpful assistant."},
         {"role": "user", "content": "Explain transformers in one paragraph."},
@@ -93,16 +102,25 @@ curl http://SERVER_IP:4200/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -d '{
-    "model": "small",
+    "model": "default",
     "messages": [{"role": "user", "content": "Hello!"}]
   }'
 ```
 
-### List models
+### List models (with what each is for)
 
 ```bash
-curl http://SERVER_IP:4200/v1/models \
-  -H "Authorization: Bearer YOUR_API_KEY"
+curl http://SERVER_IP:4200/v1/model/info \
+  -H "Authorization: Bearer YOUR_API_KEY" | jq '.data[] | {name: .model_name, about: .model_info.description}'
+```
+
+### Gemini format
+
+```bash
+curl "http://SERVER_IP:4200/v1beta/models/default:generateContent" \
+  -H "Content-Type: application/json" \
+  -H "x-goog-api-key: YOUR_API_KEY" \
+  -d '{"contents": [{"role": "user", "parts": [{"text": "Hello!"}]}]}'
 ```
 
 ### Streaming
@@ -112,7 +130,7 @@ curl http://SERVER_IP:4200/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -d '{
-    "model": "small",
+    "model": "default",
     "stream": true,
     "messages": [{"role": "user", "content": "Hello!"}]
   }'
@@ -147,7 +165,7 @@ const client = new OpenAI({
 });
 
 const response = await client.chat.completions.create({
-  model: "small",
+  model: "default",
   messages: [{ role: "user", content: "Hello!" }],
 });
 console.log(response.choices[0].message.content);
@@ -166,7 +184,7 @@ docker run -d -p 3000:8080 \
   ghcr.io/open-webui/open-webui:main
 ```
 
-Replace `HOST_IP` with the server's LAN IP (not `localhost` — the container needs to reach the host network). Then open `http://localhost:3000` in your browser and select the `small` or `large` model.
+Replace `HOST_IP` with the server's LAN IP (not `localhost` — the container needs to reach the host network). Then open `http://localhost:3000` in your browser and pick a model from the list (`gemma-4-26b-a4b` is the main one).
 
 ## Agent Frameworks
 
@@ -185,7 +203,7 @@ client = OpenAI(
 )
 
 response = client.chat.completions.create(
-    model="small",
+    model="default",
     messages=[{"role": "user", "content": "Hello"}],
 )
 ```
@@ -203,7 +221,7 @@ client = anthropic.Anthropic(
 )
 
 message = client.messages.create(
-    model="small",
+    model="default",
     max_tokens=1024,
     messages=[{"role": "user", "content": "Hello"}],
 )
@@ -230,16 +248,18 @@ Don't use `http://SERVER_IP:4200/anthropic`: that LiteLLM route forwards to Anth
 
 ### Claude Code
 
-Claude Code asks for Claude model names, so map them to the hub's aliases:
+Claude Code asks for Claude model names, so map them to the hub's models. Use the main model for the main work, and the second model for the quick background calls Claude Code makes with its "haiku" model:
 
 ```bash
 export ANTHROPIC_BASE_URL="http://SERVER_IP:4200"
 export ANTHROPIC_AUTH_TOKEN="YOUR_API_KEY"
-export ANTHROPIC_DEFAULT_OPUS_MODEL=large
-export ANTHROPIC_DEFAULT_SONNET_MODEL=large
-export ANTHROPIC_DEFAULT_HAIKU_MODEL=small
+export ANTHROPIC_DEFAULT_OPUS_MODEL=gemma-4-26b-a4b
+export ANTHROPIC_DEFAULT_SONNET_MODEL=gemma-4-26b-a4b
+export ANTHROPIC_DEFAULT_HAIKU_MODEL=gemma-4-12b      # gemma-4-e4b on smaller hubs
 claude
 ```
+
+Inside a session, `/model` switches between these. To let the agent itself choose a model per task, tell it the names and what each is for (from `/v1/model/info`), e.g. in your project's `CLAUDE.md`.
 
 ## Any OpenAI- or Anthropic-compatible tool
 
@@ -249,6 +269,6 @@ The pattern is always the same:
 |---|---|---|
 | Base URL / API Base | `http://SERVER_IP:4200/v1` | `http://SERVER_IP:4200` (no path) |
 | API Key | `YOUR_API_KEY` | `YOUR_API_KEY` |
-| Model name | `small` or `large` | `small` or `large` |
+| Model name | `default` or a listed name | `default` or a listed name |
 
 This includes LangChain, LlamaIndex, AutoGen, CrewAI, Semantic Kernel, Continue.dev, Cursor, Aider, and anything else with an OpenAI- or Anthropic-compatible mode.
