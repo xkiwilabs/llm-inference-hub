@@ -19,7 +19,8 @@ set +a
 NAME=hub-litellm-test
 PORT=4201
 NETWORK=llm-inference-hub_default
-TEST_DIR="${HUB_TEST_DIR:-${TMPDIR:-/tmp}/hub-test}"
+TEST_DIR="${HUB_TEST_DIR:-${XDG_RUNTIME_DIR:-$HOME/.cache}/hub-test}"
+umask 077
 KEY_ALIAS=hub-smoke-test
 KEY_FILE="$TEST_DIR/$KEY_ALIAS.key"
 URL="http://127.0.0.1:$PORT"
@@ -39,9 +40,9 @@ wait_live() {
     return 1
 }
 
-admin() {  # admin <method> <path> [json]
-    curl -sf --max-time 20 -X "$1" "$URL$2" -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
-        -H "Content-Type: application/json" ${3:+-d "$3"}
+admin() {  # admin <method> <path> [json] — the master key goes via stdin, never argv
+    curl -sf --max-time 20 -X "$1" "$URL$2" -H @- \
+        -H "Content-Type: application/json" ${3:+-d "$3"} <<<"Authorization: Bearer $LITELLM_MASTER_KEY"
 }
 
 case "${1:-}" in
@@ -63,12 +64,16 @@ case "${1:-}" in
         echo "Test gateway removed"
         ;;
     key)
-        mkdir -p "$TEST_DIR"
+        install -d -m 700 "$TEST_DIR"
+        if [[ -L "$TEST_DIR" || ! -O "$TEST_DIR" ]]; then
+            echo "Error: $TEST_DIR must be a directory owned by you (not a symlink)" >&2
+            exit 1
+        fi
         if [[ ! -s "$KEY_FILE" ]]; then
+            tmp="$(mktemp "$TEST_DIR/key.XXXXXX")"
             admin POST /key/generate "{\"key_alias\": \"$KEY_ALIAS\"}" \
-                | python3 -c 'import json,sys; print(json.load(sys.stdin)["key"])' > "$KEY_FILE.tmp"
-            chmod 600 "$KEY_FILE.tmp"
-            mv "$KEY_FILE.tmp" "$KEY_FILE"
+                | python3 -c 'import json,sys; print(json.load(sys.stdin)["key"])' > "$tmp"
+            mv -f "$tmp" "$KEY_FILE"
         fi
         echo "$KEY_FILE"
         ;;
