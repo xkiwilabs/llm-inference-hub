@@ -3,18 +3,25 @@
 # Same image, network, database and master key as the live gateway; the live containers are never touched.
 #
 #   tests/gateway.sh up <config.yaml>   start (or replace) the test gateway with this config
+#   tests/gateway.sh render <out-dir>   render a config (+ plugin files) into out-dir from the hub's settings
 #   tests/gateway.sh down               remove it
 #   tests/gateway.sh key                print the path of a test user key file (creates key alias hub-smoke-test once)
 #   tests/gateway.sh delkey             delete that test key
 #
-# Scratch files (the key) go in $HUB_TEST_DIR (default: $TMPDIR/hub-test).
+# Scratch files (the key) go in $HUB_TEST_DIR (default: $XDG_RUNTIME_DIR/hub-test, mode 700).
 set -euo pipefail
 
 HUB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Model settings given on the command line (e.g. LARGE_MODEL= tests/gateway.sh render ...) win over the hub's settings.
+declare -A KEEP=()
+for v in SMALL_MODEL LARGE_MODEL SMALL_MODEL_NAME LARGE_MODEL_NAME SMALL_MODEL_DESCRIPTION LARGE_MODEL_DESCRIPTION LEGACY_ALIAS_SUNSET; do
+    [[ -v $v ]] && KEEP[$v]="${!v}"
+done
 set -a
 # shellcheck disable=SC1091
 source "$HUB_DIR/.env"
 set +a
+for v in "${!KEEP[@]}"; do export "$v=${KEEP[$v]}"; done
 
 NAME=hub-litellm-test
 PORT=4201
@@ -58,6 +65,17 @@ case "${1:-}" in
             "$(image)" --config "/app/hub/$(basename "$config")" --port 4000 --host 0.0.0.0 >/dev/null
         wait_live
         echo "Test gateway up at $URL"
+        ;;
+    render)
+        out_dir="${2:?usage: tests/gateway.sh render <out-dir>}"
+        mkdir -p "$out_dir"
+        # shellcheck disable=SC1091
+        source "$HUB_DIR/scripts/render-config.sh"
+        render_litellm_config "$out_dir/config.yaml"
+        if [[ "$(cd "$out_dir" && pwd)" != "$HUB_DIR/litellm" ]]; then
+            cp "$HUB_DIR"/litellm/hub_*.py "$out_dir/"
+        fi
+        echo "Rendered $out_dir/config.yaml"
         ;;
     down)
         docker rm -f "$NAME" >/dev/null 2>&1 || true
