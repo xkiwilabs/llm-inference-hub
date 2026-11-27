@@ -1,15 +1,11 @@
+# Rendered into config.yaml by scripts/render-config.sh — edit this template, not config.yaml.
 model_list:
-  - model_name: small
-    litellm_params:
-      model: hosted_vllm/${SMALL_MODEL}
-      api_base: http://vllm-small:8001/v1
-      api_key: "no-key-needed"
+${MODEL_LIST}
 
-  - model_name: large
-    litellm_params:
-      model: hosted_vllm/${LARGE_MODEL}
-      api_base: http://vllm-large:8002/v1
-      api_key: "no-key-needed"
+router_settings:
+  # Hidden aliases: they route but don't appear in /v1/models. small/large are retired (see LEGACY_ALIAS_SUNSET).
+  model_group_alias:
+${MODEL_ALIASES}
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
@@ -22,5 +18,6 @@ litellm_settings:
   drop_params: true
   # Worst case per request is request_timeout * (num_retries + 1).
   num_retries: 1
-  # If large is wedged or in cooldown, serve from small instead of returning 429.
-  fallbacks: [{"large": ["small"]}]
+  # Adds Deprecation/Sunset headers to responses for the retired small/large names (litellm/hub_hooks.py).
+  callbacks: hub_hooks.proxy_handler_instance
+${FALLBACKS}

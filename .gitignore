@@ -3,3 +3,4 @@
 litellm/config.yaml
 .archive/
 docs/plans/
+litellm/legacy-aliases.json
