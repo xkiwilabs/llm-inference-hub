@@ -12,4 +12,4 @@ See the current list, with what each model is for: `GET http://<hub>:4200/v1/mod
 - Scripts: `large` → `default`; `small` → the second model's name from the list.
 - Claude Code: set `ANTHROPIC_DEFAULT_OPUS_MODEL` and `ANTHROPIC_DEFAULT_SONNET_MODEL` to `gemma-4-26b-a4b`, and `ANTHROPIC_DEFAULT_HAIKU_MODEL` to the second model's name.
 
-Responses to the old names now carry a `Deprecation` header. The hub also speaks Google's Gemini SDK format. Details: docs/02-client-connection.md.
+Responses to the old names now carry a `Deprecation` header. The hub also speaks Google's Gemini SDK format. Details: https://github.com/xkiwilabs/llm-inference-hub/blob/master/docs/02-client-connection.md
