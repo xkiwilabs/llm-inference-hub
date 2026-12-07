@@ -140,6 +140,11 @@ Facts I checked, and calls marked *(my call)* for Mike to look over.
    - It recreates only the named service, or both if none is named. The other service keeps running its current image until it's recreated.
    - The builder never edits `.env` by hand. Mike's live upgrade runs `./hub set-image v0.34.0 small`, then later `./hub set-image v0.34.0 large`.
 
+9. **Second model on 160GB+ machines: E4B (Mike's decision, 2026-12-07).**
+   - Setup's 160GB+ tier writes `google/gemma-4-E4B-it` at `SMALL_GPU_MEM_UTIL=0.25`, the live hub's measured value with 131072 context, instead of the 12B at 0.46.
+   - The 12B moves to the documented options in docs/04 (measured: 0.46, needs vLLM ≥ 0.34), with `./hub set-model small google/gemma-4-12B-it` as the command.
+   - Docs, CLAUDE.md and the test matrix change to match: the 2×96GB case expects the E4B.
+
 ## Left to the builder
 
 - How detection is made testable: for example a `detect_hardware` function with a "print settings only" mode.
