@@ -49,7 +49,7 @@ Watch tokens arrive in real time.
 ```bash
 python examples/multimodal.py --file path/to/photo.jpg
 python examples/multimodal.py --file https://example.com/photo.jpg --prompt "What breed is this dog?"
-python examples/multimodal.py --file diagram.png --model gemma-4-12b
+python examples/multimodal.py --file diagram.png --model gemma-4-e4b
 ```
 
 Sends an image (local file or URL) alongside a text prompt. All Gemma 4 models accept images; without `--model` it uses `default`.
@@ -61,7 +61,7 @@ python examples/audio.py --file clip.wav
 python examples/audio.py --file speech.mp3 --prompt "Translate this to French."
 ```
 
-Audio requires Gemma 4 **12B**, **E4B** or **E2B**. The script picks the hub's audio-capable model for you: the first one whose description mentions audio, usually `gemma-4-12b` or `gemma-4-e4b`. The main model (`gemma-4-26b-a4b`, `default`) is text + image only and returns a 400 on audio. If the audio model itself returns "Invalid or unsupported audio file", see [Troubleshooting](05-troubleshooting.md#400-error-when-sending-audio).
+Audio requires Gemma 4 **12B**, **E4B** or **E2B**. The script picks the hub's audio-capable model for you: the first one whose description mentions audio, usually `gemma-4-e4b`. The main model (`gemma-4-26b-a4b`, `default`) is text + image only and returns a 400 on audio. If the audio model itself returns "Invalid or unsupported audio file", see [Troubleshooting](05-troubleshooting.md#400-error-when-sending-audio).
 
 ### DecisiveLM (calibrated question answering)
 

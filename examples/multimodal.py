@@ -6,7 +6,7 @@ Usage:
     pip install openai
     python multimodal.py --file path/to/photo.jpg
     python multimodal.py --file https://example.com/photo.jpg --prompt "What breed is this dog?"
-    python multimodal.py --file diagram.png --model gemma-4-12b
+    python multimodal.py --file diagram.png --model gemma-4-e4b
 
 Set these environment variables before running:
     export INFERENCE_HUB_URL="http://192.168.1.100:4200/v1"

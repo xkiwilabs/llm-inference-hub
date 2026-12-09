@@ -16,7 +16,7 @@ Audio support (Gemma 4):
     - 26B MoE / 31B dense: text + image only (will return 400 on audio)
 
 Without --model (or INFERENCE_HUB_AUDIO_MODEL), the first hub model whose description mentions
-audio is used — on a default hub that's gemma-4-12b (or gemma-4-e4b). See them with:
+audio is used — on a default hub that's gemma-4-e4b. See them with:
     curl -H "Authorization: Bearer $INFERENCE_HUB_KEY" "$INFERENCE_HUB_URL/model/info"
 """
 

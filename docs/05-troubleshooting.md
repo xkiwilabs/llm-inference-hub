@@ -63,7 +63,7 @@ docker compose up -d --force-recreate vllm-small
 
 `./hub logs vllm-small` will show `Please install vllm[audio] for audio support` if this is the cause.
 
-**Model doesn't support audio** — audio input only works on Gemma 4 **12B**, **E4B** or **E2B**. The main model (`gemma-4-26b-a4b`, also `default`) is text + image only. Send audio to the hub's second model (`gemma-4-12b` or `gemma-4-e4b`; `examples/audio.py` picks it for you), or put an audio-capable model in the small slot. See [Managing Models](04-managing-models.md).
+**Model doesn't support audio** — audio input only works on Gemma 4 **12B**, **E4B** or **E2B**. The main model (`gemma-4-26b-a4b`, also `default`) is text + image only. Send audio to the hub's second model (`gemma-4-e4b` on a default install; `examples/audio.py` picks it for you), or put an audio-capable model in the small slot. See [Managing Models](04-managing-models.md).
 
 ## Responses carry a `Deprecation` / `Sunset` header
 

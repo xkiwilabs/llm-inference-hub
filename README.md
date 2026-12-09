@@ -2,12 +2,12 @@
 
 A reproducible LLM inference stack built on vLLM + LiteLLM, designed for multi-GPU Ubuntu workstations. Serves multiple models simultaneously over one API that speaks the OpenAI, Anthropic and Gemini formats.
 
-Ships with **Google Gemma 4** by default: the 26B MoE as the main model, plus Gemma 4 12B (text + image + audio + video) on 160GB+ machines or Gemma 4 E4B on smaller ones.
+Ships with **Google Gemma 4** by default: the 26B MoE as the main model, plus Gemma 4 E4B (text + image + audio) as the second model on 80GB+ machines. Smaller machines run the E4B alone.
 
 ## What you get
 
-- **Multiple models running at once**, each under its own name — default: `gemma-4-26b-a4b` (main) + `gemma-4-12b`
-- **Multimodal by default** — text + image on both models, plus audio (and video) on the 12B or E4B
+- **Multiple models running at once**, each under its own name — default: `gemma-4-26b-a4b` (main) + `gemma-4-e4b`
+- **Multimodal by default** — text + image on both models, plus audio on the E4B
 - **Tool calling** pre-wired with Gemma 4's native tool-call format
 - **Parallel request handling** via vLLM's continuous batching
 - **One unified API endpoint** for the whole team (`http://<machine>:4200/v1`)
@@ -38,7 +38,7 @@ OpenAI endpoint:    http://<machine-ip>:4200/v1
 Anthropic endpoint: http://<machine-ip>:4200        (no path; the SDK adds /v1/messages)
 Gemini endpoint:    http://<machine-ip>:4200        (api_version "v1beta"; not /gemini)
 API Key:            your API key (create with `./hub add-key`)
-Model:              "default", or a name from the model list, e.g. "gemma-4-26b-a4b", "gemma-4-12b"
+Model:              "default", or a name from the model list, e.g. "gemma-4-26b-a4b", "gemma-4-e4b"
 ```
 
 List the models and what each is for with `GET /v1/model/info`. Works with any OpenAI-, Anthropic- or Gemini-compatible client — Python, JavaScript, curl, Open WebUI, LangChain, Cursor, Claude Code, etc.
@@ -83,8 +83,7 @@ List the models and what each is for with `GET /v1/model/info`. Works with any O
 | Name clients use | Slot | Model | Size | Modalities |
 |---|---|---|---|---|
 | `gemma-4-26b-a4b` (also `default`) | large | `google/gemma-4-26B-A4B-it` | 26B MoE, 4B active | text + image |
-| `gemma-4-12b` (160GB+ machines) | small | `google/gemma-4-12B-it` | 12B dense | text + image + **audio** + video |
-| `gemma-4-e4b` (smaller machines) | small | `google/gemma-4-E4B-it` | ~8B params (4.5B effective) | text + image + **audio** |
+| `gemma-4-e4b` (second model; the only one under 80GB) | small | `google/gemma-4-E4B-it` | ~8B params (4.5B effective) | text + image + **audio** |
 
 All support tool calling via Gemma 4's native parser. Names come from the model ID, so swapping a model with `./hub set-model small|large <hf-model-id>` changes what clients see — see [Managing Models](docs/04-managing-models.md).
 
@@ -106,6 +105,6 @@ Then call `POST http://<machine-ip>:4200/decisivelm/v1/systemone` with your usua
 |---|---|---|
 | RTX 4090 | 24GB | `gemma-4-e4b` only |
 | RTX 5090 | 32GB | `gemma-4-e4b` only |
-| RTX Pro 6000 x2 | 192GB | `gemma-4-26b-a4b` (main) + `gemma-4-12b` |
+| RTX Pro 6000 x2 | 192GB | `gemma-4-26b-a4b` (main) + `gemma-4-e4b` |
 
 Setup auto-detects your hardware and configures `.env` accordingly.

@@ -18,15 +18,15 @@ Two look-alike routes are **not** the hub's models: `/anthropic/*` forwards to A
 
 ## Which model to use
 
-Each model is listed under its own name, taken from the model it runs, so check the list (next section) for what your hub serves. A default install on a 160GB+ machine runs:
+Each model is listed under its own name, taken from the model it runs, so check the list (next section) for what your hub serves. A default install on an 80GB+ machine runs:
 
 | Name | What it is | Use it for |
 |---|---|---|
 | `default` | Always the hub's main model (today `gemma-4-26b-a4b`) | Anything, when you don't want to track model names. Safe to hard-code. |
 | `gemma-4-26b-a4b` | Gemma 4 26B MoE (4B active): text + image, 256K context | Coding, agents, reasoning, vision |
-| `gemma-4-12b` | Gemma 4 12B: text + image + **audio** + video, 256K context | Audio, quick multimodal tasks, a second opinion |
+| `gemma-4-e4b` | Gemma 4 E4B: text + image + **audio** | Audio, quick multimodal tasks, a second opinion |
 
-80–159GB machines run `gemma-4-26b-a4b` with `gemma-4-e4b` (Gemma 4 E4B: text + image + audio) as the second model. Machines under 80GB run only `gemma-4-e4b`, and `default` points to it. Admins can run other models, and the names follow.
+Machines under 80GB run only `gemma-4-e4b`, and `default` points to it. Admins can run other models, and the names follow.
 
 ## What models are available?
 
@@ -58,19 +58,19 @@ If you get a JSON response with a `choices` array, you're connected. Working exa
 
 ## Retired names: `small` and `large`
 
-Until **27 February 2027**, `small` and `large` still work: `small` goes to the hub's second model (`gemma-4-12b` or `gemma-4-e4b`), `large` to the main one (same as `default`). After that date they stop working. Switch now:
+Until **27 February 2027**, `small` and `large` still work: `small` goes to the hub's second model (`gemma-4-e4b` on a default install), `large` to the main one (same as `default`). After that date they stop working. Switch now:
 
 | Was | Use |
 |---|---|
 | `large` | `default` (or `gemma-4-26b-a4b`) |
-| `small` | the second model's name from the list, e.g. `gemma-4-12b` |
+| `small` | the second model's name from the list, e.g. `gemma-4-e4b` |
 
 Responses to the old names carry three headers. The response body is never changed.
 
 ```
 Deprecation: @1795737600
 Sunset: Sat, 27 Feb 2027 00:00:00 GMT
-X-Hub-Deprecation: model "small" is retired on 2027-02-27; use "gemma-4-12b"
+X-Hub-Deprecation: model "small" is retired on 2027-02-27; use "gemma-4-e4b"
 ```
 
 They're added on the OpenAI (`/v1/chat/completions`) and Anthropic (`/v1/messages`) routes, streaming included. **The Gemini route carries no warning:** the gateway doesn't run its hooks there, so make sure Gemini-format code uses the new names. Admins can see who still uses the old names with `./hub legacy-users`.
@@ -93,7 +93,7 @@ curl -i http://SERVER_IP:4200/v1/chat/completions \
 |---|---|
 | `x-litellm-attempted-fallbacks: 0` | Served by the model you asked for |
 | `x-litellm-attempted-fallbacks: 1` | Fell back: a different model answered |
-| `x-litellm-model-group` | After a fallback, the name of the model that answered (e.g. `gemma-4-12b`) |
+| `x-litellm-model-group` | After a fallback, the name of the model that answered (e.g. `gemma-4-e4b`) |
 
 **This matters if you are benchmarking, running evals, or comparing model quality.** A substituted model will corrupt your results with no error to alert you. Check the headers, or ask for the second model by name so there is no ambiguity about what answered. Coding agents also do noticeably worse on the smaller model, so if an agent session suddenly gets weaker, check for fallback.
 
