@@ -18,8 +18,9 @@ if [[ -z "$MASTER_KEY" ]]; then
 fi
 
 check_litellm() {
-    if ! curl -sf --max-time 3 -H "Authorization: Bearer $MASTER_KEY" \
-        "$LITELLM_URL/health" > /dev/null 2>&1; then
+    # /health/liveliness answers without probing the models; /health probes every model
+    # and times out when one is busy, which made a running gateway look "not running".
+    if ! curl -sf --max-time 3 "$LITELLM_URL/health/liveliness" > /dev/null 2>&1; then
         echo "Error: LiteLLM is not running. Run './hub start' first."
         exit 1
     fi
@@ -248,6 +249,61 @@ sys.exit(1)
         fi
 
         echo "Deleted key '$NAME'."
+        ;;
+
+    limit)
+        # ./hub limit-key <name> <n|off>: cap how many requests one key may have in flight.
+        # Over the cap the gateway answers 429, which most clients retry.
+        NAME="${1:-}"
+        LIMIT="${2:-}"
+        if [[ -z "$NAME" || ! "$LIMIT" =~ ^([1-9][0-9]*|off)$ ]]; then
+            echo "Usage: ./hub limit-key <name> <n|off>   (n = max requests at once)"
+            exit 1
+        fi
+
+        check_litellm
+
+        RESPONSE=$(curl -sf --max-time 10 \
+            -X GET "$LITELLM_URL/key/list?return_full_object=true&include_team_keys=true&size=100" \
+            -H "Authorization: Bearer $MASTER_KEY" 2>&1)
+        if [[ $? -ne 0 || -z "$RESPONSE" ]]; then
+            echo "Error: Failed to list keys. Response: ${RESPONSE:-<empty>}"
+            exit 1
+        fi
+
+        # The name reaches Python as an argument, never inside the code.
+        BODY=$(echo "$RESPONSE" | python3 -c '
+import sys, json
+name, limit = sys.argv[1], sys.argv[2]
+data = json.load(sys.stdin)
+keys = data.get("keys", []) if isinstance(data, dict) else data
+tokens = [k.get("token") for k in keys
+          if isinstance(k, dict) and (k.get("key_alias") or k.get("key_name")) == name]
+if len(tokens) != 1:
+    sys.exit(1)
+print(json.dumps({"key": tokens[0],
+                  "max_parallel_requests": None if limit == "off" else int(limit)}))
+' "$NAME" "$LIMIT")
+        if [[ $? -ne 0 || -z "$BODY" ]]; then
+            echo "Error: No single key found with name '$NAME'."
+            exit 1
+        fi
+
+        UPD=$(curl -sf --max-time 10 \
+            -X POST "$LITELLM_URL/key/update" \
+            -H "Authorization: Bearer $MASTER_KEY" \
+            -H "Content-Type: application/json" \
+            -d "$BODY" 2>&1)
+        if [[ $? -ne 0 ]]; then
+            echo "Error: Failed to update key '$NAME'. Response: ${UPD:-<empty>}"
+            exit 1
+        fi
+
+        if [[ "$LIMIT" == "off" ]]; then
+            echo "Removed the request limit on '$NAME'."
+        else
+            echo "'$NAME' may now have at most $LIMIT requests in flight."
+        fi
         ;;
 
     usage)

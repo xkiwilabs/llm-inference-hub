@@ -28,6 +28,7 @@ Commands:
   delete-key <name>         Delete a user's API key
   usage [name]              Show usage summary (or per-user detail)
   legacy-users              Show which keys still call the retired names small/large
+  limit-key <name> <n|off>  Cap how many requests a key may have in flight at once
   metrics                   Show throughput, latency, and tokens/sec
   logs [service]            Tail service logs
   help                      Show this help message
@@ -51,6 +52,7 @@ case "$cmd" in
     delete-key) source "$HUB_DIR/scripts/keys.sh" delete "$@" ;;
     usage)      source "$HUB_DIR/scripts/keys.sh" usage "$@" ;;
     legacy-users) source "$HUB_DIR/scripts/keys.sh" legacy "$@" ;;
+    limit-key)  source "$HUB_DIR/scripts/keys.sh" limit "$@" ;;
     metrics)    source "$HUB_DIR/scripts/metrics.sh" ;;
     logs)       docker compose -f "$HUB_DIR/docker-compose.yml" --env-file "$HUB_DIR/.env" logs -f "$@" ;;
     help)       usage ;;
